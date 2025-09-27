@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Budget Tracker</title>
+    <style>
+        /* (*** All the existing CSS goes here, unchanged ***) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card.budget {
+            background: linear-gradient(135deg, #4ecdc4 0%, #44a08d 100%);
+        }
+
+        .stat-card.remaining {
+            background: linear-gradient(135deg, #45b7d1 0%, #2980b9 100%);
+        }
+
+        .stat-card.savings {
+            background: linear-gradient(135deg, #96ceb4 0%, #58a085 100%);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .prediction-alert {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            color: #d63031;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+            border-left: 5px solid #d63031;
+        }
+
+        .prediction-alert.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .input-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .input-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .form-group input, 
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+
+        .expenses-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .expenses-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .expense-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .expense-details {
+            flex-grow: 1;
+        }
+
+        .expense-category {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .expense-description {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .expense-date {
+            color: #888;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+
+        .expense-amount {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 1.1em;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            margin-left: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .delete-btn:hover {
+            background: #c0392b;
+            transform: scale(1.1);
+        }
+
+        .category-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .category-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .category-name {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .category-amount {
+            font-size: 1.5em;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            transition: width 0.3s ease;
+        }
+
+        .no-expenses {
+            text-align: center;
+            color: #7f8c8d;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .spending-trend {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            font-size: 1.2em;
+            color: #7f8c8d;
+        }
+        
+        /* Notification Styles */
+        #notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            z-index: 10000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            transform: translateX(100%);
+        }
+
+        #notification.success { background-color: #2ecc71; }
+        #notification.error { background-color: #e74c3c; }
+        #notification.warning { background-color: #f39c12; }
+        #notification.show { opacity: 1; transform: translateX(0); }
+
+        /* Auth Modal Styles */
+        .modal-content {
+            background-color: #fefefe; 
+            margin: 15% auto; 
+            padding: 25px; 
+            border-radius: 10px; 
+            width: 80%; 
+            max-width: 400px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="notification"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>💰 Smart Budget Tracker</h1>
+            <p>Track expenses, predict overspending, and manage your finances smartly</p>
+        </div>
+
+        <div class="auth-section" style="text-align: right; margin-bottom: 20px;">
+            <button class="btn" style="width: auto; padding: 8px 15px;" onclick="showAuthModal('login')">Login</button>
+            <button class="btn" style="width: auto; padding: 8px 15px;" onclick="showAuthModal('register')">Register</button>
+            <button class="btn btn-danger" id="logoutBtn" style="width: auto; padding: 8px 15px; display: none;" onclick="logoutUser()">Logout</button>
+        </div>
+        
+        <div class="prediction-alert" id="predictionAlert"></div>
+
+        <div class="stats-grid">
+            <div class="stat-card budget">
+                <div class="stat-value" id="totalBudget">$0</div>
+                <div class="stat-label">Monthly Budget</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalExpenses">$0</div>
+                <div class="stat-label">Total Expenses</div>
+            </div>
+            <div class="stat-card remaining">
+                <div class="stat-value" id="remainingBudget">$0</div>
+                <div class="stat-label">Remaining Budget</div>
+            </div>
+            <div class="stat-card savings">
+                <div class="stat-value" id="dailyBudget">$0</div>
+                <div class="stat-label">Daily Budget Left</div>
+            </div>
+        </div>
+
+        <div class="input-section">
+            <div class="input-card">
+                <h3>📊 Set Monthly Budget</h3>
+                <div class="form-group">
+                    <label for="budgetAmount">Budget Amount ($)</label>
+                    <input type="number" id="budgetAmount" placeholder="Enter your monthly budget" min="0" step="0.01">
+                </div>
+                <button class="btn" onclick="setBudget()">Set Budget</button>
+            </div>
+
+            <div class="input-card">
+                <h3>💳 Add Expense</h3>
+                <div class="form-group">
+                    <label for="expenseAmount">Amount ($)</label>
+                    <input type="number" id="expenseAmount" placeholder="0.00" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label for="expenseCategory">Category</label>
+                    <select id="expenseCategory">
+                        <option value="Food & Dining">🍕 Food & Dining</option>
+                        <option value="Transportation">🚗 Transportation</option>
+                        <option value="Shopping">🛒 Shopping</option>
+                        <option value="Entertainment">🎬 Entertainment</option>
+                        <option value="Bills & Utilities">💡 Bills & Utilities</option>
+                        <option value="Healthcare">🏥 Healthcare</option>
+                        <option value="Travel">✈️ Travel</option>
+                        <option value="Other">📝 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="expenseDescription">Description</label>
+                    <input type="text" id="expenseDescription" placeholder="What did you spend on?">
+                </div>
+                <button class="btn" onclick="addExpense()">Add Expense</button>
+            </div>
+        </div>
+
+        <div class="category-breakdown" id="categoryBreakdown"></div>
+
+        <div class="charts-section">
+            <div class="chart-card">
+                <h3>📈 Spending Prediction</h3>
+                <div class="spending-trend" id="spendingTrend">
+                    Add expenses to see spending predictions
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>📊 Budget Progress</h3>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="budgetProgress" style="width: 0%"></div>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #666;">
+                    <span id="progressText">0% of budget used</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="expenses-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3>📋 Recent Expenses</h3>
+                <button class="btn btn-danger" onclick="clearAllExpenses()" style="width: auto; padding: 8px 15px;">Clear All</button>
+            </div>
+            <div id="expensesList">
+                <div class="no-expenses">No expenses added yet. Start tracking your spending!</div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="authModal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4);">
+        <div class="modal-content">
+            <span onclick="document.getElementById('authModal').style.display='none'" style="color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer;">&times;</span>
+            <h3 id="authTitle" style="color: #2c3e50; margin-bottom: 15px;">Login</h3>
+            
+            <div class="form-group" id="authNameGroup" style="display:none;">
+                <label for="authName">Name</label>
+                <input type="text" id="authName" placeholder="Enter your name">
+            </div>
+
+            <div class="form-group">
+                <label for="authEmail">Email</label>
+                <input type="email" id="authEmail" placeholder="Enter email">
+            </div>
+            <div class="form-group">
+                <label for="authPassword">Password</label>
+                <input type="password" id="authPassword" placeholder="Enter password">
+            </div>
+            <button class="btn" id="authSubmitBtn" onclick="handleAuthSubmit()">Submit</button>
+        </div>
+    </div>
+
+    <div id="loader" style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 9999;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.5em;
+        color: #667eea;
+    ">Loading...</div>
+
+    <script>
+        // App state
+        let budget = 0;
+        let expenses = [];
+        let authToken = localStorage.getItem('authToken');
+        let authMode = 'login'; 
+
+        // API Configuration
+        const API_BASE_URL = 'http://localhost:3000/api';
+
+        // --- AUTHENTICATION FUNCTIONS (MODIFIED) ---
+
+        function showAuthModal(mode) {
+            authMode = mode;
+            document.getElementById('authEmail').value = '';
+            document.getElementById('authPassword').value = '';
+
+            // CRITICAL FIX: Toggle Name field display
+            const nameGroup = document.getElementById('authNameGroup');
+            nameGroup.style.display = mode === 'register' ? 'block' : 'none';
+            if (mode === 'register') {
+                 // Clear name input when showing register mode
+                document.getElementById('authName').value = ''; 
+            }
+            
+            document.getElementById('authTitle').textContent = mode === 'login' ? 'Login' : 'Register';
+            document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Login' : 'Register';
+            document.getElementById('authModal').style.display = 'block';
+        }
+
+        function handleAuthSubmit() {
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+            // CRITICAL FIX: Collect name only if registering
+            const name = (authMode === 'register') ? document.getElementById('authName').value : null; 
+
+            if (!email || !password || (authMode === 'register' && !name)) {
+                showNotification('Please enter all required fields (Name, Email, Password)', 'error');
+                return;
+            }
+            
+            document.getElementById('authModal').style.display = 'none';
+
+            if (authMode === 'login') {
+                loginUser(email, password);
+            } else {
+                // Pass the name to the registration function
+                registerUser(name, email, password); 
+            }
+        }
+
+        async function processAuthResponse(response) {
+            if (!response.ok) {
+                const errorData = await response.json();
+                // Improved error logging
+                console.error('Auth Response Error Data:', errorData); 
+                throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            if (data.token) {
+                authToken = data.token;
+                localStorage.setItem('authToken', data.token);
+                showNotification('Authentication successful! Loading data...', 'success');
+                loadData();
+            } else {
+                showNotification(data.message || 'Authentication failed.', 'error');
+            }
+        }
+
+        async function loginUser(email, password) {
+            try {
+                showLoader(true);
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                showLoader(false);
+                await processAuthResponse(response);
+            } catch (error) {
+                showLoader(false);
+                showNotification(error.message || 'Login failed due to network error.', 'error');
+                console.error('Login Error:', error);
+            }
+        }
+
+        async function registerUser(name, email, password) { // CRITICAL FIX: Accept name
+            try {
+                showLoader(true);
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // CRITICAL FIX: Include name in the body
+                    body: JSON.stringify({ name, email, password }) 
+                });
+                showLoader(false);
+                await processAuthResponse(response);
+            } catch (error) {
+                showLoader(false);
+                showNotification(error.message || 'Registration failed due to network error.', 'error');
+                console.error('Register Error:', error);
+            }
+        }
+
+        function logoutUser() {
+            authToken = null;
+            localStorage.removeItem('authToken');
+            
+            // Clear all sensitive data and UI state
+            budget = 0;
+            expenses = [];
+            updateDisplay(); 
+
+            // Update UI buttons
+            document.querySelectorAll('.auth-section button:not(#logoutBtn)').forEach(btn => btn.style.display = 'inline-block');
+            document.getElementById('logoutBtn').style.display = 'none';
+
+            showNotification('Logged out successfully.', 'success');
+        }
+
+        // --- API & DATA HANDLING FUNCTIONS ---
+
+        // API Helper Functions
+        async function apiCall(endpoint, method = 'GET', data = null) {
+            try {
+                const config = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(authToken && { 'Authorization': `Bearer ${authToken}` })
+                    }
+                };
+
+                if (data && method !== 'GET') {
+                    config.body = JSON.stringify(data);
+                }
+
+                showLoader(true);
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+                showLoader(false);
+                
+                if (!response.ok) {
+                    // CRITICAL: Handle 401 Unauthorized response from server
+                    if (response.status === 401) {
+                        showNotification('Session Expired/Unauthorized. Please log in.', 'error');
+                        logoutUser(); 
+                        return { success: false, error: 'Unauthorized' };
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                showLoader(false);
+                console.error('API Error:', error);
+                // Fallback is commented out to force server interaction for debugging
+                // showNotification('API Error - Using offline mode', 'warning');
+                // return fallbackToLocalStorage(endpoint, method, data);
+                return { success: false, error: error.message }; 
+            }
+        }
+
+        // Main data loading function
+        async function loadData() {
+            // Update UI buttons when logged in
+            document.querySelectorAll('.auth-section button:not(#logoutBtn)').forEach(btn => btn.style.display = 'none');
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+
+            try {
+                // Load budget from backend
+                const budgetResponse = await apiCall('/budget');
+                if (budgetResponse.success) {
+                    budget = budgetResponse.budget || 0;
+                }
+                
+                // Load expenses from backend
+                const expensesResponse = await apiCall('/expenses');
+                if (expensesResponse.success) {
+                    // Use the server-side ID (_id) for permanent tracking
+                    expenses = expensesResponse.expenses || [];
+                }
+                
+                updateDisplay();
+                console.log('Data loaded from backend successfully');
+            } catch (error) {
+                console.error('Failed to load data from backend:', error);
+            }
+        }
+
+        async function setBudget() {
+            const budgetInput = document.getElementById('budgetAmount');
+            const amount = parseFloat(budgetInput.value);
+            
+            if (isNaN(amount) || amount <= 0) {
+                showNotification('Please enter a valid budget amount', 'error');
+                return;
+            }
+
+            if (!authToken) {
+                showNotification('Please log in to set a budget.', 'error');
+                return;
+            }
+            
+            try {
+                const response = await apiCall('/budget', 'POST', { amount });
+                
+                if (response.success) {
+                    budget = amount;
+                    budgetInput.value = '';
+                    showNotification('Budget set successfully!', 'success');
+                    updateDisplay();
+                } else {
+                    showNotification(response.error || 'Failed to set budget', 'error');
+                }
+            } catch (error) {
+                console.error('Error setting budget:', error);
+            }
+        }
+
+        async function addExpense() {
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const category = document.getElementById('expenseCategory').value;
+            const description = document.getElementById('expenseDescription').value;
+            
+            if (isNaN(amount) || amount <= 0) {
+                showNotification('Please enter a valid expense amount', 'error');
+                return;
+            }
+
+            if (!authToken) {
+                showNotification('Please log in to add an expense.', 'error');
+                return;
+            }
+            
+            const expensePayload = {
+                amount: amount,
+                category: category,
+                description: description || 'No description',
+                date: new Date().toISOString()
+            };
+            
+            try {
+                const response = await apiCall('/expenses', 'POST', expensePayload);
+                
+                if (response.success && response.expense) {
+                    expenses.unshift(response.expense); 
+                    
+                    document.getElementById('expenseAmount').value = '';
+                    document.getElementById('expenseDescription').value = '';
+                    
+                    showNotification('Expense added successfully!', 'success');
+                    updateDisplay();
+                } else {
+                    showNotification(response.error || 'Failed to add expense', 'error');
+                }
+            } catch (error) {
+                console.error('Error adding expense:', error);
+            }
+        }
+
+        async function deleteExpense(id) {
+            if (!confirm('Are you sure you want to delete this expense?')) {
+                return;
+            }
+
+            if (!authToken) {
+                showNotification('Please log in to delete an expense.', 'error');
+                return;
+            }
+            
+            // Use the server-side ID for API call
+            const serverId = id; 
+            
+            try {
+                const response = await apiCall(`/expenses/${serverId}`, 'DELETE');
+                
+                if (response.success) {
+                    // Remove by _id (which is passed as 'id' from the expense item)
+                    expenses = expenses.filter(expense => (expense._id || expense.id) !== id); 
+                    showNotification('Expense deleted successfully!', 'success');
+                    updateDisplay();
+                } else {
+                    showNotification(response.error || 'Failed to delete expense', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting expense:', error);
+            }
+        }
+
+        async function clearAllExpenses() {
+            if (!confirm('Are you sure you want to delete all expenses? This cannot be undone.')) {
+                return;
+            }
+
+            if (!authToken) {
+                showNotification('Please log in to clear expenses.', 'error');
+                return;
+            }
+            
+            // Use a promise loop to ensure sequential deletion and better error handling
+            try {
+                showLoader(true);
+                const deletePromises = expenses.map(expense => 
+                    apiCall(`/expenses/${expense._id || expense.id}`, 'DELETE')
+                );
+
+                await Promise.all(deletePromises);
+                
+                expenses = [];
+                showNotification('All expenses cleared successfully!', 'success');
+                updateDisplay();
+            } catch (error) {
+                showLoader(false);
+                showNotification('Error clearing all expenses. See console for details.', 'error');
+                console.error('Error clearing expenses:', error);
+            }
+        }
+
+        // --- UI/DISPLAY FUNCTIONS (Unchanged) ---
+
+        window.addEventListener('load', function() {
+            if (authToken) {
+                loadData();
+            } else {
+                // Default to showing auth buttons
+                document.querySelectorAll('.auth-section button:not(#logoutBtn)').forEach(btn => btn.style.display = 'inline-block');
+                document.getElementById('logoutBtn').style.display = 'none';
+                updateDisplay(); // Initialize UI with $0
+            }
+        });
+
+        function updateDisplay() {
+            const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const remaining = budget - totalExpenses;
+            
+            // Update stats
+            document.getElementById('totalBudget').textContent = `$${budget.toFixed(2)}`;
+            document.getElementById('totalExpenses').textContent = `$${totalExpenses.toFixed(2)}`;
+            document.getElementById('remainingBudget').textContent = `$${remaining.toFixed(2)}`;
+            
+            // Calculate daily budget remaining
+            const today = new Date();
+            const daysLeft = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate() - today.getDate() + 1;
+            const dailyBudget = remaining > 0 ? (remaining / daysLeft).toFixed(2) : 0;
+            document.getElementById('dailyBudget').textContent = `$${dailyBudget}`;
+            
+            // Update progress bar
+            const progressPercent = budget > 0 ? (totalExpenses / budget * 100) : 0;
+            document.getElementById('budgetProgress').style.width = `${Math.min(progressPercent, 100)}%`;
+            document.getElementById('progressText').textContent = `${progressPercent.toFixed(1)}% of budget used`;
+            
+            // Update expenses list
+            updateExpensesList();
+            
+            // Update category breakdown
+            updateCategoryBreakdown();
+            
+            // Show prediction
+            showPrediction();
+            
+            // Update spending trend
+            updateSpendingTrend();
+        }
+
+        function updateExpensesList() {
+            const expensesList = document.getElementById('expensesList');
+            
+            if (expenses.length === 0) {
+                expensesList.innerHTML = '<div class="no-expenses">No expenses added yet. Start tracking your spending!</div>';
+                return;
+            }
+            
+            const expensesHTML = expenses.map(expense => {
+                // Use the server-side ID (_id) for the delete button
+                const expenseId = expense._id || expense.id; 
+
+                return `
+                    <div class="expense-item">
+                        <div class="expense-details">
+                            <div class="expense-category">${expense.category}</div>
+                            <div class="expense-description">${expense.description}</div>
+                            <div class="expense-date">${new Date(expense.date).toLocaleDateString()}</div>
+                        </div>
+                        <div class="expense-amount">$${expense.amount.toFixed(2)}</div>
+                        <button class="delete-btn" onclick="deleteExpense('${expenseId}')">×</button>
+                    </div>
+                `;
+            }).join('');
+            
+            expensesList.innerHTML = expensesHTML;
+        }
+
+        function updateCategoryBreakdown() {
+            const categoryTotals = {};
+            
+            expenses.forEach(expense => {
+                categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + expense.amount;
+            });
+            
+            const breakdownHTML = Object.entries(categoryTotals)
+                .sort(([,a], [,b]) => b - a)
+                .map(([category, amount]) => `
+                    <div class="category-card">
+                        <div class="category-name">${category}</div>
+                        <div class="category-amount">$${amount.toFixed(2)}</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${budget > 0 ? (amount / budget * 100) : 0}%"></div>
+                        </div>
+                    </div>
+                `).join('');
+            
+            document.getElementById('categoryBreakdown').innerHTML = breakdownHTML;
+        }
+
+        function showPrediction() {
+            const predictionAlert = document.getElementById('predictionAlert');
+
+            if (budget <= 0 || expenses.length === 0) {
+                predictionAlert.classList.remove('show');
+                return;
+            }
+            
+            const today = new Date();
+            const currentDay = today.getDate();
+            const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const dailyAverage = totalExpenses / currentDay;
+            const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+            const projectedTotal = dailyAverage * daysInMonth;
+            
+            
+            if (projectedTotal > budget) {
+                const overspendDate = Math.ceil(budget / dailyAverage);
+                const overspendAmount = projectedTotal - budget;
+                
+                predictionAlert.innerHTML = `
+                    ⚠️ <strong>Budget Alert:</strong> At your current spending rate ($${dailyAverage.toFixed(2)}/day), 
+                    you will exceed your budget by <strong>$${overspendAmount.toFixed(2)}</strong> around the 
+                    <strong>${overspendDate}${getOrdinalSuffix(overspendDate)}</strong> of this month!
+                `;
+                predictionAlert.style.background = 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)';
+                predictionAlert.style.color = '#d63031';
+                predictionAlert.style.borderLeftColor = '#d63031';
+                predictionAlert.classList.add('show');
+            } else {
+                const savedAmount = budget - projectedTotal;
+                predictionAlert.innerHTML = `
+                    ✅ <strong>Good News:</strong> At your current spending rate, you're on track to save 
+                    <strong>$${savedAmount.toFixed(2)}</strong> this month!
+                `;
+                predictionAlert.style.background = 'linear-gradient(135deg, #d1f2eb 0%, #a3e4d7 100%)';
+                predictionAlert.style.color = '#0e6b3a';
+                predictionAlert.style.borderLeftColor = '#0e6b3a';
+                predictionAlert.classList.add('show');
+            }
+        }
+
+        function updateSpendingTrend() {
+            const trendElement = document.getElementById('spendingTrend');
+            
+            if (expenses.length === 0) {
+                trendElement.innerHTML = 'Add expenses to see spending predictions';
+                return;
+            }
+            
+            const today = new Date();
+            const currentDay = today.getDate();
+            const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+            const dailyAverage = totalExpenses / currentDay;
+            const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+            const projectedTotal = dailyAverage * daysInMonth;
+            
+            trendElement.innerHTML = `
+                <div style="text-align: center;">
+                    <div style="font-size: 1.5em; color: #2c3e50; margin-bottom: 10px;">
+                        Daily Average: <strong>$${dailyAverage.toFixed(2)}</strong>
+                    </div>
+                    <div style="color: #7f8c8d; margin-bottom: 15px;">
+                        Projected Monthly Total: <strong>$${projectedTotal.toFixed(2)}</strong>
+                    </div>
+                    <div style="color: ${projectedTotal > budget ? '#e74c3c' : '#27ae60'}; font-weight: bold;">
+                        ${projectedTotal > budget ? 
+                            `Over Budget by $${(projectedTotal - budget).toFixed(2)}` : 
+                            `Under Budget by $${(budget - projectedTotal).toFixed(2)}`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function getOrdinalSuffix(day) {
+            if (day >= 11 && day <= 13) {
+                return 'th';
+            }
+            switch (day % 10) {
+                case 1: return 'st';
+                case 2: return 'nd';
+                case 3: return 'rd';
+                default: return 'th';
+            }
+        }
+
+        // --- UI HELPER FUNCTIONS ---
+
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        }
+
+        function showNotification(message, type = 'success', duration = 3000) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = ''; // Clear existing classes
+            notification.classList.add(type);
+            
+            // Show notification
+            notification.style.display = 'block';
+            setTimeout(() => notification.classList.add('show'), 10);
+
+            // Hide notification
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.style.display = 'none', 500); // Wait for transition
+            }, duration);
+        }
+    </script>
+</body>
+</html>
